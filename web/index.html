@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor de Ofertas y Precios</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-icon">📊</span>
+        <div class="brand-titles">
+          <h1>Monitor de Ofertas y Precios</h1>
+          <span id="modeBadge" class="mode-badge mode-loading">Conectando...</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnStoresModal" class="pill-btn" title="Ver estado de tiendas">
+          📡 Tiendas (<span id="hdrStoreCount">0</span>)
+        </button>
+        <button id="btnConsoleModal" class="pill-btn pill-console" title="Abrir consola en vivo">
+          ⚡ 🖥️ Consola en Vivo
+        </button>
+        <button id="btnExportCsv" class="pill-btn" title="Descargar ofertas filtradas en CSV">
+          📥 Exportar CSV
+        </button>
+        <button id="btnToggleAlerts" class="pill-btn" title="Activar notificaciones del navegador">
+          🔕 Activar Alertas
+        </button>
+        <select id="selAlertThreshold" class="pill-select" title="Umbral mínimo para alertas">
+          <option value="10">Desde: ≥ 10% OFF</option>
+          <option value="20">Desde: ≥ 20% OFF</option>
+          <option value="30">Desde: ≥ 30% OFF</option>
+          <option value="40">Desde: ≥ 40% OFF</option>
+          <option value="50" selected>Desde: ≥ 50% OFF</option>
+          <option value="60">Desde: ≥ 60% OFF</option>
+          <option value="70">🔥 Solo Bugs ≥ 70%</option>
+        </select>
+        <button id="btnTestNotify" class="pill-btn" title="Probar alerta en navegador y Telegram">
+          📲 Probar Notificación
+        </button>
+        <button id="btnThemeToggle" class="pill-btn" title="Cambiar tema claro / oscuro">
+          🌙 Modo Oscuro
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Productos Monitoreados</span>
+        <strong id="kpiProducts" class="kpi-value">0</strong>
+        <span class="kpi-sub">Catálogo activo indexado</span>
+      </div>
+      <button class="kpi-card kpi-clickable kpi-bug" id="kpiBugBtn" type="button">
+        <span class="kpi-label">🔥 Posibles Bugs (+70% OFF)</span>
+        <strong id="kpiBugs" class="kpi-value">0</strong>
+        <span class="kpi-sub">Click para filtrar gangas extremas</span>
+      </button>
+      <button class="kpi-card kpi-clickable kpi-min" id="kpiMinBtn" type="button">
+        <span class="kpi-label">🏆 Mínimos Históricos</span>
+        <strong id="kpiMins" class="kpi-value">0</strong>
+        <span class="kpi-sub">Click para filtrar precios récord</span>
+      </button>
+      <button class="kpi-card kpi-clickable kpi-market" id="kpiMarketBtn" type="button">
+        <span class="kpi-label">💎 Oferta Real vs Mercado</span>
+        <strong id="kpiMarketDeals" class="kpi-value">0</strong>
+        <span id="kpiMarketSub" class="kpi-sub">0 ocultas (sin baja publicada)</span>
+      </button>
+      <div class="kpi-card">
+        <span class="kpi-label">🟢 Última Sincronización</span>
+        <strong id="kpiLastSync" class="kpi-value kpi-time">—</strong>
+        <div class="kpi-sub-row">
+          <span id="kpiSyncSub" class="kpi-sub">Esperando datos</span>
+          <button id="btnQuickScan" class="mini-scan-btn hidden" type="button">🔄 Escanear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Radar Carousel -->
+    <section class="radar-section">
+      <div class="radar-header">
+        <div class="radar-title-group">
+          <h2>🔥 Radar de Oportunidades y Récords Recientes</h2>
+          <span id="radarCount" class="badge-soft">0</span>
+        </div>
+        <div class="radar-controls">
+          <button id="radarPrev" class="icon-btn" type="button" aria-label="Anterior">◀</button>
+          <button id="radarNext" class="icon-btn" type="button" aria-label="Siguiente">▶</button>
+          <button id="radarCollapse" class="pill-btn pill-sm" type="button">Ocultar</button>
+        </div>
+      </div>
+      <div id="radarTrack" class="radar-track"></div>
+    </section>
+
+    <!-- Rubros Pill Bar -->
+    <nav id="rubrosBar" class="rubros-bar" aria-label="Categorías de rubros"></nav>
+
+    <!-- Filter Panel -->
+    <section class="filters-panel">
+      <div class="filters-row-main">
+        <!-- Multi-select Stores Dropdown -->
+        <div class="store-dropdown" id="storeDropdown">
+          <button id="btnStorePicker" class="filter-input store-picker-btn" type="button">
+            🏪 <span id="storePickerLabel">Todas las tiendas</span> ▾
+          </button>
+          <div id="storePickerMenu" class="store-picker-menu hidden">
+            <input id="storePickerSearch" type="text" class="filter-input" placeholder="Filtrar tienda..." />
+            <div class="store-picker-actions">
+              <button id="btnStoresAll" type="button" class="link-btn">Todas</button>
+              <button id="btnStoresNone" type="button" class="link-btn">Ninguna</button>
+            </div>
+            <div id="storePickerList" class="store-picker-list"></div>
+          </div>
+        </div>
+
+        <button id="btnSortMaxDiscount" class="pill-btn pill-max-disc" type="button" title="Ordenar de mayor a menor porcentaje de descuento">
+          🔥 Máximo Descuento
+        </button>
+
+        <select id="selSort" class="filter-input">
+          <option value="recent">Orden: Más recientes</option>
+          <option value="discount">Orden: 🔥 Máximo Descuento</option>
+          <option value="market_discount">Orden: 💎 Ahorro vs Mercado</option>
+          <option value="price_asc">Precio: Menor a Mayor</option>
+          <option value="price_desc">Precio: Mayor a Menor</option>
+        </select>
+
+        <input id="inpSearch" type="search" class="filter-input search-input" placeholder="Buscar producto, marca o tienda..." />
+
+        <input id="inpMinPrice" type="number" min="0" step="1000" class="filter-input num-input" placeholder="Precio Mín." />
+        <input id="inpMaxPrice" type="number" min="0" step="1000" class="filter-input num-input" placeholder="Precio Máx." />
+
+        <select id="selMinDiscount" class="filter-input" title="Descuento mínimo">
+          <option value="0" selected>🏷️ Todas las ofertas</option>
+          <option value="10">🏷️ ≥ 10% OFF</option>
+          <option value="25">🏷️ ≥ 25% OFF</option>
+          <option value="40">🏷️ ≥ 40% OFF</option>
+          <option value="50">🏷️ ≥ 50% OFF</option>
+          <option value="70">🔥 ≥ 70% OFF</option>
+        </select>
+
+        <input id="inpSize" type="text" class="filter-input size-input" placeholder="👟 Talle (ej: 42, M)" />
+      </div>
+
+      <!-- Time Window & Validity Quick Bar -->
+      <div class="filters-row-time">
+        <div class="time-group" id="timeQuickBar">
+          <span class="time-label">⏱️ Últimas horas:</span>
+          <button type="button" class="time-pill active" data-hours="">Todas</button>
+          <button type="button" class="time-pill" data-hours="1">⚡ 1h</button>
+          <button type="button" class="time-pill" data-hours="3">🕒 3h</button>
+          <button type="button" class="time-pill" data-hours="12">🕕 12h</button>
+          <button type="button" class="time-pill" data-hours="24">📅 24h</button>
+          <button type="button" class="time-pill" data-hours="72">📆 72h</button>
+          <div class="custom-hours-wrap" title="Escribí una cantidad exacta de horas (ej: 4, 6, 8, 10)">
+            <input id="inpCustomHours" type="number" min="1" max="720" step="1" class="filter-input hours-num-input" placeholder="Ej: 4, 6, 8..." />
+            <span class="hours-unit">hs</span>
+          </div>
+        </div>
+
+        <div class="validity-group">
+          <select id="selValidity" class="filter-input" title="Estado de vigencia de la oferta">
+            <option value="active" selected>🟢 Solo vigentes (con stock)</option>
+            <option value="all">⚪ Todas (vigentes + vencidas)</option>
+            <option value="expired">🔴 Solo vencidas / sin stock</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filters-row-checks">
+        <div class="checks-group">
+          <label class="check-pill"><input type="checkbox" id="chkPromo" /> Solo promos</label>
+          <label class="check-pill"><input type="checkbox" id="chkDiscount" /> Solo descuento</label>
+          <label class="check-pill"><input type="checkbox" id="chkOutOfStock" /> Mostrar sin stock / inactivos</label>
+          <label class="check-pill check-bug"><input type="checkbox" id="chkBug" /> 🔥 Posibles Bugs / Chollos</label>
+          <label class="check-pill check-min"><input type="checkbox" id="chkMin" /> 🏆 Mínimo Histórico</label>
+          <label class="check-pill check-market"><input type="checkbox" id="chkMarketDeal" /> 💎 Más barato que el mercado</label>
+          <label class="check-pill check-hidden"><input type="checkbox" id="chkHiddenDeal" /> 🕵️ Sin baja publicada (ocultas)</label>
+          <label class="check-pill"><input type="checkbox" id="chkOutlet" /> ♻️ Outlet / Usados</label>
+        </div>
+
+        <div class="filters-right-tools">
+          <span id="resultsCount" class="results-count">0 resultados</span>
+          <button id="btnClearFilters" class="pill-btn pill-sm" type="button">Limpiar filtros</button>
+          <div class="view-switcher">
+            <button id="btnViewGrid" class="view-btn active" type="button" title="Vista grilla">▦</button>
+            <button id="btnViewList" class="view-btn" type="button" title="Vista lista">☰</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products Grid / List -->
+    <section id="productsContainer" class="products-grid"></section>
+
+    <!-- Pagination -->
+    <div class="pagination-wrap">
+      <button id="btnLoadMore" class="load-more-btn hidden" type="button">Cargar más productos</button>
+    </div>
+  </main>
+
+  <!-- Modal: Matriz de Tiendas NOC -->
+  <div id="modalStores" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3>📡 Matriz de Tiendas NOC</h3>
+          <p class="modal-sub">Estado de sincronización y rendimiento por tienda monitoreada</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnScanAllFromModal" class="pill-btn pill-primary hidden" type="button">▶ Escanear todas</button>
+          <button class="modal-close" data-close="modalStores" type="button">✕</button>
+        </div>
+      </div>
+      <div class="modal-toolbar">
+        <input id="inpStoreMatrixSearch" type="search" class="filter-input" placeholder="Buscar tienda, dominio o rubro..." />
+        <div id="matrixStats" class="matrix-stats"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="noc-table">
+          <thead>
+            <tr>
+              <th>Tienda</th>
+              <th>Rubro</th>
+              <th>Plataforma</th>
+              <th>Estado</th>
+              <th>Productos</th>
+              <th>Ofertas</th>
+              <th>Bugs</th>
+              <th>Duración</th>
+              <th>Último escaneo</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="storesMatrixBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Consola en Vivo -->
+  <div id="modalConsole" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>⚡ 🖥️ Consola en Vivo del Bot</h3>
+          <p id="consoleSubtitle" class="modal-sub">Flujo SSE en tiempo real del escáner Python</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnConsoleScan" class="pill-btn pill-primary hidden" type="button">▶ Iniciar Escaneo</button>
+          <button id="btnConsoleClear" class="pill-btn pill-sm" type="button">Limpiar</button>
+          <button class="modal-close" data-close="modalConsole" type="button">✕</button>
+        </div>
+      </div>
+      <div id="consoleOutput" class="console-terminal"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Detalle / Historial de Precios -->
+  <div id="modalDetail" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3 id="detailTitle">Detalle del Producto</h3>
+        <button class="modal-close" data-close="modalDetail" type="button">✕</button>
+      </div>
+      <div id="detailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Comparar Tiendas -->
+  <div id="modalCompare" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3>🔍 Comparar en Otras Tiendas</h3>
+          <p id="compareSubtitle" class="modal-sub"></p>
+        </div>
+        <button class="modal-close" data-close="modalCompare" type="button">✕</button>
+      </div>
+      <div id="compareBody" class="compare-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="./data/snapshot_inline.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
