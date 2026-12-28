@@ -1,0 +1,21 @@
+# Secretos y configuración local (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+
+# Entorno virtual y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Base de datos local y logs
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Paquetes zip temporales
+web_para_publicar.zip
