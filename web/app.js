@@ -76,12 +76,19 @@
     }
   }
 
+  let lastPageRefreshAt = Date.now();
+
+  function resetPageOpenTimer() {
+    lastPageRefreshAt = Date.now();
+    const el = $("pageOpenTimer");
+    if (el) el.textContent = "0s";
+  }
+
   function startPageOpenTimer() {
     const el = $("pageOpenTimer");
     if (!el) return;
-    const openedAt = Date.now();
     const render = () => {
-      const totalSec = Math.max(0, Math.floor((Date.now() - openedAt) / 1000));
+      const totalSec = Math.max(0, Math.floor((Date.now() - lastPageRefreshAt) / 1000));
       let label = `${totalSec}s`;
       if (totalSec >= 3600) {
         const h = Math.floor(totalSec / 3600);
@@ -93,10 +100,23 @@
         const s = totalSec % 60;
         label = `${m}m ${String(s).padStart(2, "0")}s`;
       }
-      el.textContent = `⏱️ Abierta hace ${label}`;
+      el.textContent = label;
     };
     render();
     setInterval(render, 1000);
+    const box = $("pageOpenTimerBox");
+    if (box) {
+      box.addEventListener("click", () => {
+        if (state.mode === "static") {
+          reloadStaticSnapshot(true);
+        } else {
+          loadSummaryAndMeta();
+          loadProducts(false);
+          resetPageOpenTimer();
+          showToast("Página refrescada 🔄");
+        }
+      });
+    }
   }
 
   function fmtRelativeTime(iso) {
@@ -1339,7 +1359,7 @@
     }
   }
 
-  function reloadStaticSnapshot() {
+  function reloadStaticSnapshot(manual = false) {
     if (window.location.protocol === "file:") {
       const old = document.getElementById("dynSnapshotScript");
       if (old) old.remove();
@@ -1351,7 +1371,11 @@
           state.snapshot = window.__INITIAL_SNAPSHOT__;
           loadSummaryAndMeta();
           loadProducts(false);
+          resetPageOpenTimer();
           showToast("Precios actualizados automáticamente 🔄");
+        } else if (manual) {
+          resetPageOpenTimer();
+          showToast("Ya estás viendo la última sincronización ✅");
         }
       };
       document.body.appendChild(s);
@@ -1363,7 +1387,11 @@
             state.snapshot = data;
             loadSummaryAndMeta();
             loadProducts(false);
+            resetPageOpenTimer();
             showToast("Precios actualizados automáticamente 🔄");
+          } else if (manual) {
+            resetPageOpenTimer();
+            showToast("Ya estás viendo la última sincronización ✅");
           }
         })
         .catch(() => {});
