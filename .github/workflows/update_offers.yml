@@ -34,6 +34,9 @@ jobs:
         run: |
           mkdir -p data web/data
           gh release download live-data -p "price_history_store.json.gz" -D data --clobber || true
+          if [ ! -f data/price_history_store.json.gz ] && [ -f seed_history.json.gz ]; then
+            cp seed_history.json.gz data/price_history_store.json.gz
+          fi
           gh release download live-data -p "snapshot.json" -D web/data --clobber || true
           ls -lh data/ web/data/ || true
 
