@@ -2,8 +2,8 @@ name: Actualizar Ofertas 24/7 (CazaPrecios AR - cada 4 min)
 
 on:
   schedule:
-    # GitHub exige >= 5 min en cron; cada corrida ejecuta 5 ciclos exactos cada 4 minutos (~20 min)
-    - cron: "*/15 * * * *"
+    # Corre cada 30 min; cada tanda hace 25 ciclos de 4 min (~100 min) para que nunca haya huecos por demoras de cron en GitHub
+    - cron: "0,30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   scan-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 130
 
     steps:
       - name: Checkout del repositorio
@@ -37,7 +37,7 @@ jobs:
           restore-keys: |
             monitor-history-
 
-      - name: Escanear y publicar cada 4 minutos (5 ciclos por tanda)
+      - name: Escanear y publicar cada 4 minutos (25 ciclos continuos por tanda)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -46,9 +46,9 @@ jobs:
           ELECTROZONE_PASSWORD: ${{ secrets.ELECTROZONE_PASSWORD }}
           ALERT_MIN_DISCOUNT: "50"
         run: |
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 25); do
             START_TS=$(date +%s)
-            echo "================ CICLO $i/5 ($(date -u +%H:%M:%S) UTC) ================"
+            echo "================ CICLO $i/25 ($(date -u +%H:%M:%S) UTC) ================"
             python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast || true
 
             if [ -f web/data/snapshot.json ]; then
@@ -61,10 +61,10 @@ jobs:
               else
                 gh release create live-data web/data/snapshot.json --title "Live Price Data" --notes "Snapshot automático actualizado cada 4 min"
               fi
-              echo "OK: Ciclo $i publicado en live-data ($(date -u +%H:%M:%S) UTC)"
+              echo "OK: Ciclo $i/25 publicado en live-data ($(date -u +%H:%M:%S) UTC)"
             fi
 
-            if [ "$i" -lt 5 ]; then
+            if [ "$i" -lt 25 ]; then
               END_TS=$(date +%s)
               ELAPSED=$((END_TS - START_TS))
               SLEEP_SEC=$((240 - ELAPSED))
