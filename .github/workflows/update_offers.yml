@@ -1,4 +1,4 @@
-name: Actualizar Ofertas y Publicar Web Gratis (24/7)
+name: Actualizar Ofertas 24/7 (CazaPrecios AR)
 
 on:
   schedule:
@@ -7,19 +7,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: "pages-monitor"
+  group: "cazaprecios-scan"
   cancel-in-progress: true
 
 jobs:
-  scan-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  scan-and-publish:
     runs-on: ubuntu-latest
 
     steps:
@@ -50,22 +45,20 @@ jobs:
           ALERT_MIN_DISCOUNT: "50"
         run: python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast
 
-      - name: Verificación de seguridad (0 credenciales en web/)
+      - name: Verificación de seguridad (0 credenciales en snapshot.json)
         run: |
-          if grep -R -E "ELECTROZONE_PASSWORD|TELEGRAM_BOT_TOKEN|C:\\\\Users\\\\" web/; then
-            echo "ERROR: Se detectaron datos sensibles en web/"
+          if grep -E "ELECTROZONE_PASSWORD|TELEGRAM_BOT_TOKEN|C:\\\\Users\\\\" web/data/snapshot.json; then
+            echo "ERROR: Se detectaron datos sensibles en snapshot.json"
             exit 1
           fi
-          echo "OK: web/ verificado limpio y seguro."
+          echo "OK: snapshot.json verificado limpio y seguro."
 
-      - name: Configurar GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Subir únicamente carpeta web/
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "web"
-
-      - name: Publicar web pública con HTTPS gratis
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publicar snapshot actualizado para cazaprecios-ar.pages.dev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view live-data >/dev/null 2>&1; then
+            gh release upload live-data web/data/snapshot.json --clobber
+          else
+            gh release create live-data web/data/snapshot.json --title "Live Price Data" --notes "Snapshot automático actualizado cada 15 min"
+          fi
