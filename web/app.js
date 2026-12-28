@@ -107,14 +107,7 @@
     const box = $("pageOpenTimerBox");
     if (box) {
       box.addEventListener("click", () => {
-        if (state.mode === "static") {
-          reloadStaticSnapshot(true);
-        } else {
-          loadSummaryAndMeta();
-          loadProducts(false);
-          resetPageOpenTimer();
-          showToast("Página refrescada 🔄");
-        }
+        window.location.reload();
       });
     }
   }
@@ -198,7 +191,7 @@
     state.mode = "static";
     if (window.location.protocol !== "file:") {
       try {
-        const snapRes = await fetch("./data/snapshot.json?v=" + Date.now());
+        const snapRes = await fetch("./data/snapshot.json?v=" + Date.now(), { cache: "no-store" });
         if (snapRes.ok) {
           state.snapshot = await snapRes.json();
           return;
@@ -1351,8 +1344,8 @@
       if (state.mode === "live") {
         setInterval(() => loadSummaryAndMeta(), 45000);
       } else {
-        // Auto-reload static snapshot every 60s so Chrome updates fast after each 4-min scan
-        setInterval(() => reloadStaticSnapshot(), 60000);
+        // Auto-reload static snapshot every 45s so Chrome updates fast after each 4-min scan
+        setInterval(() => reloadStaticSnapshot(), 45000);
       }
     } catch (err) {
       showToast("Error cargando datos: " + err.message);
@@ -1380,7 +1373,7 @@
       };
       document.body.appendChild(s);
     } else {
-      fetch("./data/snapshot.json?v=" + Date.now())
+      fetch("./data/snapshot.json?v=" + Date.now(), { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data && data.generated_at !== state.snapshot?.generated_at) {
