@@ -1,9 +1,9 @@
-name: Actualizar Ofertas 24/7 (CazaPrecios AR)
+name: Actualizar Ofertas 24/7 (CazaPrecios AR - cada 4 min)
 
 on:
   schedule:
-    # Corre automáticamente cada 4 minutos en la nube (sin PC prendida, $0/mes)
-    - cron: "*/4 * * * *"
+    # GitHub exige >= 5 min en cron; cada corrida ejecuta 5 ciclos exactos cada 4 minutos (~20 min)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -11,11 +11,12 @@ permissions:
 
 concurrency:
   group: "cazaprecios-scan"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   scan-and-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 28
 
     steps:
       - name: Checkout del repositorio
@@ -36,29 +37,40 @@ jobs:
           restore-keys: |
             monitor-history-
 
-      - name: Escanear todas las tiendas y comparar precios reales
+      - name: Escanear y publicar cada 4 minutos (5 ciclos por tanda)
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ELECTROZONE_EMAIL: ${{ secrets.ELECTROZONE_EMAIL }}
           ELECTROZONE_PASSWORD: ${{ secrets.ELECTROZONE_PASSWORD }}
           ALERT_MIN_DISCOUNT: "50"
-        run: python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast
-
-      - name: Verificación de seguridad (0 credenciales en snapshot.json)
         run: |
-          if grep -E "ELECTROZONE_PASSWORD|TELEGRAM_BOT_TOKEN|C:\\\\Users\\\\" web/data/snapshot.json; then
-            echo "ERROR: Se detectaron datos sensibles en snapshot.json"
-            exit 1
-          fi
-          echo "OK: snapshot.json verificado limpio y seguro."
+          for i in 1 2 3 4 5; do
+            START_TS=$(date +%s)
+            echo "================ CICLO $i/5 ($(date -u +%H:%M:%S) UTC) ================"
+            python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast || true
 
-      - name: Publicar snapshot actualizado para cazaprecios-ar.pages.dev
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view live-data >/dev/null 2>&1; then
-            gh release upload live-data web/data/snapshot.json --clobber
-          else
-            gh release create live-data web/data/snapshot.json --title "Live Price Data" --notes "Snapshot automático actualizado cada 15 min"
-          fi
+            if [ -f web/data/snapshot.json ]; then
+              if grep -E "ELECTROZONE_PASSWORD|TELEGRAM_BOT_TOKEN|C:\\\\Users\\\\" web/data/snapshot.json; then
+                echo "ERROR: Se detectaron datos sensibles en snapshot.json"
+                exit 1
+              fi
+              if gh release view live-data >/dev/null 2>&1; then
+                gh release upload live-data web/data/snapshot.json --clobber
+              else
+                gh release create live-data web/data/snapshot.json --title "Live Price Data" --notes "Snapshot automático actualizado cada 4 min"
+              fi
+              echo "OK: Ciclo $i publicado en live-data ($(date -u +%H:%M:%S) UTC)"
+            fi
+
+            if [ "$i" -lt 5 ]; then
+              END_TS=$(date +%s)
+              ELAPSED=$((END_TS - START_TS))
+              SLEEP_SEC=$((240 - ELAPSED))
+              if [ "$SLEEP_SEC" -gt 0 ]; then
+                echo "Esperando ${SLEEP_SEC}s hasta el próximo escaneo (ciclo exacto de 4 min)..."
+                sleep "$SLEEP_SEC"
+              fi
+            fi
+          done
