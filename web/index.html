@@ -15,7 +15,6 @@
         <div class="brand-titles">
           <h1>Monitor de Ofertas y Precios</h1>
           <span id="modeBadge" class="mode-badge mode-loading">Conectando...</span>
-          <span id="pageOpenTimer" class="open-timer-badge" title="Tiempo transcurrido desde que abriste esta página">⏱️ Abierta hace 0s</span>
         </div>
       </div>
 
@@ -74,13 +73,19 @@
         <strong id="kpiMarketDeals" class="kpi-value">0</strong>
         <span id="kpiMarketSub" class="kpi-sub">0 ocultas (sin baja publicada)</span>
       </button>
-      <div class="kpi-card">
-        <span class="kpi-label">🟢 Última Sincronización</span>
-        <strong id="kpiLastSync" class="kpi-value kpi-time">—</strong>
-        <div class="kpi-sub-row">
-          <span id="kpiSyncSub" class="kpi-sub">Esperando datos</span>
-          <button id="btnQuickScan" class="mini-scan-btn hidden" type="button">🔄 Escanear</button>
+      <div class="kpi-card kpi-sync-card">
+        <div class="kpi-sync-left">
+          <span class="kpi-label">🟢 Última Sincronización</span>
+          <strong id="kpiLastSync" class="kpi-value kpi-time">—</strong>
+          <div class="kpi-sub-row">
+            <span id="kpiSyncSub" class="kpi-sub">Esperando datos</span>
+            <button id="btnQuickScan" class="mini-scan-btn hidden" type="button">🔄 Escanear</button>
+          </div>
         </div>
+        <button id="pageOpenTimerBox" class="kpi-refresh-box" type="button" title="Hace cuánto no se refresca la página (click para comprobar actualizaciones ahora)">
+          <span class="kpi-refresh-lbl">⏱️ Sin refrescar</span>
+          <strong id="pageOpenTimer" class="kpi-refresh-val">0s</strong>
+        </button>
       </div>
     </section>
 
