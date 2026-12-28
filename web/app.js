@@ -325,6 +325,12 @@
         const effA = Math.max(a.discount_pct || 0, a.is_market_deal ? a.market_discount_pct || 0 : 0);
         return effB - effA || a.current_price - b.current_price;
       });
+    } else if (f.sort === "drop_hist") {
+      list.sort((a, b) => {
+        const dropB = b.max_price > b.current_price ? ((b.max_price - b.current_price) / b.max_price) * 100 : 0;
+        const dropA = a.max_price > a.current_price ? ((a.max_price - a.current_price) / a.max_price) * 100 : 0;
+        return dropB - dropA || (b.history?.length || 0) - (a.history?.length || 0);
+      });
     } else if (f.sort === "price_asc") {
       list.sort((a, b) => a.current_price - b.current_price);
     } else if (f.sort === "price_desc") {
@@ -525,11 +531,12 @@
       )
       .join("");
 
+    const firstDateStr = raw.length && raw[0].date ? fmtDate(raw[0].date).split(",")[0] : "";
     const peaksHtml =
-      maxV > minV
+      maxV > minV || firstDateStr
         ? `<div class="hist-peaks-bar">
-             <span class="hist-peak-min">🏆 Mín: ${fmtARS(minV)}</span>
-             <span class="hist-peak-max">🔺 Máx: ${fmtARS(maxV)}</span>
+             ${maxV > minV ? `<span class="hist-peak-min">🏆 Mín: ${fmtARS(minV)}</span><span class="hist-peak-max">🔺 Máx: ${fmtARS(maxV)}</span>` : ""}
+             ${firstDateStr ? `<span style="color:#94a3b8">📅 Desde ${escHtml(firstDateStr)}</span>` : ""}
            </div>`
         : "";
 
@@ -571,7 +578,7 @@
           ? `<img src="${escHtml(safeUrl(p.image_url))}" alt="${escHtml(p.name)}" loading="lazy" onerror="this.outerHTML='<div class=img-placeholder><span>${icon}</span><small>${escHtml(p.store_name)}</small></div>'" />`
           : `<div class="img-placeholder"><span>${icon}</span><small>${escHtml(p.store_name)}</small></div>`;
 
-        const { raw: hist, peaksHtml, rowsHtml } = buildHistoryEntriesHtml(p, 5);
+        const { raw: hist, peaksHtml, rowsHtml } = buildHistoryEntriesHtml(p, 6);
         const historyPopoverHtml = `
           <div class="history-popover">
             <div class="hist-pop-header">
@@ -765,11 +772,11 @@
       </div>
       <div style="background:rgba(18,20,26,0.95);color:#f8fafc;border-radius:12px;padding:12px 14px">
         <div class="hist-pop-header">
-          <span class="hist-pop-title">📈 Historial de Precios (Picos y Cambios)</span>
+          <span class="hist-pop-title">📈 Historial de Precios (Picos y Evolución)</span>
           <span class="hist-pop-sub">Recientes primero</span>
         </div>
         ${(() => {
-          const dHist = buildHistoryEntriesHtml(p, 10);
+          const dHist = buildHistoryEntriesHtml(p, 25);
           return `${dHist.peaksHtml}${buildSparklineSvg(dHist.raw)}${dHist.rowsHtml}`;
         })()}
       </div>
