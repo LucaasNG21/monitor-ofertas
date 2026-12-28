@@ -2,8 +2,8 @@ name: Actualizar Ofertas 24/7 (CazaPrecios AR)
 
 on:
   schedule:
-    # Corre automáticamente cada 15 minutos en la nube (sin PC prendida, $0/mes)
-    - cron: "*/15 * * * *"
+    # Corre automáticamente cada 4 minutos en la nube (sin PC prendida, $0/mes)
+    - cron: "*/4 * * * *"
   workflow_dispatch:
 
 permissions:
