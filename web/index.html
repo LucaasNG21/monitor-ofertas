@@ -130,12 +130,13 @@
           🔥 Máximo Descuento
         </button>
 
-        <select id="selSort" class="filter-input">
-          <option value="recent">Orden: Más recientes</option>
-          <option value="discount">Orden: 🔥 Máximo Descuento</option>
-          <option value="market_discount">Orden: 💎 Ahorro vs Mercado</option>
+        <select id="selSort" class="filter-input" title="Ordenar productos">
+          <option value="recent">Más recientes</option>
           <option value="price_asc">Precio: Menor a Mayor</option>
           <option value="price_desc">Precio: Mayor a Menor</option>
+          <option value="discount">% Descuento</option>
+          <option value="market_discount">💎 Ahorro vs Mercado</option>
+          <option value="drop_hist">📉 Mayor caída histórica</option>
         </select>
 
         <input id="inpSearch" type="search" class="filter-input search-input" placeholder="Buscar producto, marca o tienda..." />
