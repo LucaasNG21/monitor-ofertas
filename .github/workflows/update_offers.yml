@@ -28,15 +28,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Restaurar historial de precios y último snapshot (cache nube)
-        uses: actions/cache@v4
-        with:
-          path: |
-            data/price_history_store.json
-            web/data/snapshot.json
-          key: monitor-history-${{ github.run_id }}
-          restore-keys: |
-            monitor-history-
+      - name: Restaurar base histórica permanente (10d / 30d / 1 año+) desde live-data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p data web/data
+          gh release download live-data -p "price_history_store.json.gz" -D data --clobber || true
+          gh release download live-data -p "snapshot.json" -D web/data --clobber || true
+          ls -lh data/ web/data/ || true
 
       - name: Escanear y publicar cada 5 minutos (36 ciclos = 3 horas continuas)
         env:
@@ -58,11 +57,11 @@ jobs:
                 exit 1
               fi
               if gh release view live-data >/dev/null 2>&1; then
-                gh release upload live-data web/data/snapshot.json --clobber
+                gh release upload live-data web/data/snapshot.json data/price_history_store.json.gz --clobber
               else
-                gh release create live-data web/data/snapshot.json --title "Live Price Data" --notes "Snapshot automático actualizado cada 5 min 24/7"
+                gh release create live-data web/data/snapshot.json data/price_history_store.json.gz --title "Live Price Data" --notes "Snapshot + historial permanente actualizado cada 5 min 24/7"
               fi
-              echo "OK: Ciclo $i/36 publicado en live-data ($(date -u +%H:%M:%S) UTC)"
+              echo "OK: Ciclo $i/36 publicado (snapshot + historial permanente) ($(date -u +%H:%M:%S) UTC)"
             fi
 
             if [ "$i" -lt 36 ]; then
