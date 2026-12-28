@@ -1,0 +1,71 @@
+name: Actualizar Ofertas y Publicar Web Gratis (24/7)
+
+on:
+  schedule:
+    # Corre automáticamente cada 15 minutos en la nube (sin PC prendida, $0/mes)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-monitor"
+  cancel-in-progress: true
+
+jobs:
+  scan-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12 (sin dependencias externas)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restaurar historial de precios y último snapshot (cache nube)
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/price_history_store.json
+            web/data/snapshot.json
+          key: monitor-history-${{ github.run_id }}
+          restore-keys: |
+            monitor-history-
+
+      - name: Escanear todas las tiendas y comparar precios reales
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ELECTROZONE_EMAIL: ${{ secrets.ELECTROZONE_EMAIL }}
+          ELECTROZONE_PASSWORD: ${{ secrets.ELECTROZONE_PASSWORD }}
+          ALERT_MIN_DISCOUNT: "50"
+        run: python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast
+
+      - name: Verificación de seguridad (0 credenciales en web/)
+        run: |
+          if grep -R -E "ELECTROZONE_PASSWORD|TELEGRAM_BOT_TOKEN|C:\\\\Users\\\\" web/; then
+            echo "ERROR: Se detectaron datos sensibles en web/"
+            exit 1
+          fi
+          echo "OK: web/ verificado limpio y seguro."
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir únicamente carpeta web/
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "web"
+
+      - name: Publicar web pública con HTTPS gratis
+        id: deployment
+        uses: actions/deploy-pages@v4
