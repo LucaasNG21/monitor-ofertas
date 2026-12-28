@@ -89,17 +89,6 @@ body {
 .mode-live { background: var(--green-soft); color: var(--green); }
 .mode-static { background: var(--accent-soft); color: var(--accent); }
 .mode-loading { background: var(--surface-2); color: var(--text-muted); }
-.open-timer-badge {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 .topbar-actions {
   display: flex;
@@ -161,6 +150,51 @@ body {
 .kpi-time { font-size: 1.15rem; }
 .kpi-sub { font-size: 0.75rem; color: var(--text-muted); }
 .kpi-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-sync-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.kpi-sync-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kpi-refresh-box {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 96px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.kpi-refresh-box:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.kpi-refresh-lbl {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.kpi-refresh-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .mini-scan-btn {
   border: 1px solid var(--border);
   background: var(--accent-soft);
