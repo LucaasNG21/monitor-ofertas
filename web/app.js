@@ -68,10 +68,35 @@
         month: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
+        hour12: false,
+        hourCycle: "h23",
       });
     } catch {
       return iso;
     }
+  }
+
+  function startPageOpenTimer() {
+    const el = $("pageOpenTimer");
+    if (!el) return;
+    const openedAt = Date.now();
+    const render = () => {
+      const totalSec = Math.max(0, Math.floor((Date.now() - openedAt) / 1000));
+      let label = `${totalSec}s`;
+      if (totalSec >= 3600) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        label = `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+      } else if (totalSec >= 60) {
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        label = `${m}m ${String(s).padStart(2, "0")}s`;
+      }
+      el.textContent = `⏱️ Abierta hace ${label}`;
+    };
+    render();
+    setInterval(render, 1000);
   }
 
   function fmtRelativeTime(iso) {
@@ -405,7 +430,8 @@
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-        hour12: true,
+        hour12: false,
+        hourCycle: "h23",
       });
     } catch {
       return iso;
@@ -1293,6 +1319,7 @@
 
   async function boot() {
     initTheme();
+    startPageOpenTimer();
     updateAlertBtn();
     renderRubros();
     bindEvents();
@@ -1304,8 +1331,8 @@
       if (state.mode === "live") {
         setInterval(() => loadSummaryAndMeta(), 45000);
       } else {
-        // Auto-reload static snapshot every 2 min so Chrome updates itself after each 10-min scan
-        setInterval(() => reloadStaticSnapshot(), 120000);
+        // Auto-reload static snapshot every 60s so Chrome updates fast after each 4-min scan
+        setInterval(() => reloadStaticSnapshot(), 60000);
       }
     } catch (err) {
       showToast("Error cargando datos: " + err.message);
