@@ -39,6 +39,7 @@ SNAP_JSON_PATH = WEB_DATA_DIR / "snapshot.json"
 SNAP_INLINE_PATH = WEB_DATA_DIR / "snapshot_inline.js"
 LOCAL_DATA_DIR = ROOT / "data"
 HIST_STORE_PATH = LOCAL_DATA_DIR / "price_history_store.json"
+HIST_STORE_GZ_PATH = LOCAL_DATA_DIR / "price_history_store.json.gz"
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 JSON_HEADERS = {
@@ -853,8 +854,10 @@ def scrape_store(
     }
 
 
-def compress_price_history(raw_hist: List[Dict[str, Any]], now_iso: str, max_points: int = 10) -> List[Dict[str, Any]]:
+def compress_price_history(raw_hist: List[Dict[str, Any]], now_iso: str, max_points: int = 25) -> List[Dict[str, Any]]:
     clean: List[Dict[str, Any]] = []
+    # Sort chronologically first so merged history from multiple backups stays ordered
+    parsed_pts: List[Tuple[str, float]] = []
     for pt in raw_hist or []:
         if not isinstance(pt, dict):
             continue
@@ -865,13 +868,17 @@ def compress_price_history(raw_hist: List[Dict[str, Any]], now_iso: str, max_poi
         if pr < 100.0:
             continue
         dt = str(pt.get("date") or now_iso)
+        parsed_pts.append((dt, round(pr, 2)))
+    parsed_pts.sort(key=lambda x: x[0])
+
+    for dt, pr in parsed_pts:
         if clean:
             last_pr = float(clean[-1]["price"])
             diff_abs = abs(pr - last_pr)
             diff_pct = (diff_abs / last_pr * 100.0) if last_pr > 0 else 100.0
             if diff_abs < 100.0 and diff_pct < 1.0:
                 continue
-        clean.append({"price": round(pr, 2), "date": dt})
+        clean.append({"price": pr, "date": dt})
 
     if len(clean) <= max_points:
         return clean
@@ -899,6 +906,30 @@ def compress_price_history(raw_hist: List[Dict[str, Any]], now_iso: str, max_poi
         keep.add(big_drop_i)
     if big_jump_i >= 0:
         keep.add(big_jump_i)
+
+    # Preserve long-term milestone anchors (~10d, ~30d, ~90d, ~180d, ~365d ago)
+    try:
+        now_dt = datetime.fromisoformat(now_iso.replace("Z", "+00:00"))
+        ts_list = []
+        for idx, pt in enumerate(clean):
+            try:
+                ts_list.append((idx, datetime.fromisoformat(pt["date"].replace("Z", "+00:00"))))
+            except Exception:
+                pass
+        for days_ago in (10, 30, 90, 180, 365):
+            target_dt = now_dt - timedelta(days=days_ago)
+            best_idx = None
+            best_delta = timedelta(days=days_ago * 0.4 + 3)
+            for idx, pt_dt in ts_list:
+                d = abs(pt_dt - target_dt)
+                if d < best_delta:
+                    best_delta = d
+                    best_idx = idx
+            if best_idx is not None:
+                keep.add(best_idx)
+    except Exception:
+        pass
+
     for k in range(len(clean) - 2, 0, -1):
         if len(keep) >= max_points:
             break
@@ -1208,7 +1239,13 @@ def main() -> int:
     LOCAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
     WEB_DATA_DIR.mkdir(parents=True, exist_ok=True)
     hist_store: Dict[str, Dict[str, Any]] = {}
-    if HIST_STORE_PATH.exists():
+    if HIST_STORE_GZ_PATH.exists():
+        try:
+            with gzip.open(HIST_STORE_GZ_PATH, "rt", encoding="utf-8") as gz:
+                hist_store = json.load(gz)
+        except Exception:
+            hist_store = {}
+    if not hist_store and HIST_STORE_PATH.exists():
         try:
             hist_store = json.loads(HIST_STORE_PATH.read_text(encoding="utf-8"))
         except Exception:
@@ -1268,7 +1305,7 @@ def main() -> int:
                 last_hp = float(hist[-1]["price"]) if hist else old_p
                 if abs(last_hp - price) >= 100.0 or (last_hp > 0 and abs(last_hp - price) / last_hp * 100.0 >= 1.0):
                     hist.append({"price": price, "date": now})
-                hist = compress_price_history(hist, now, 10)
+                hist = compress_price_history(hist, now, 25)
                 first_seen = str((stored or {}).get("first_seen_at") or prev_obj.get("first_seen_at") or now)
                 prev_det = prev_obj.get("offer_detected_at") or first_seen
                 offer_det = now if drop_prev >= 1.0 else str(prev_det)
@@ -1282,7 +1319,7 @@ def main() -> int:
                 drop_prev = ((old_p - price) / old_p * 100.0) if old_p > price and old_p > 0 else 0.0
                 is_min = (price < float(stored.get("min_price") or price)) and bool(item["in_stock"])
                 s_hist.append({"price": price, "date": now})
-                hist = compress_price_history(s_hist, now, 10)
+                hist = compress_price_history(s_hist, now, 25)
                 first_seen = str(stored.get("first_seen_at") or now)
                 offer_det = now
                 seen_cnt = 2
@@ -1445,7 +1482,10 @@ def main() -> int:
                 "max_price": kp["max_price"],
                 "history": kp["history"],
             }
-    HIST_STORE_PATH.write_text(json.dumps(hist_store, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    hs_bytes = json.dumps(hist_store, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    HIST_STORE_PATH.write_bytes(hs_bytes)
+    with gzip.open(HIST_STORE_GZ_PATH, "wb", compresslevel=6) as gz:
+        gz.write(hs_bytes)
 
     try:
         send_telegram_alerts(active_kept, env_cfg, float(env_cfg.get("ALERT_MIN_DISCOUNT", "50")))
