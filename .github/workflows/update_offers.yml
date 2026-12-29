@@ -2,9 +2,10 @@ name: Actualizar Ofertas 24/7 (CazaPrecios AR - cada 5 min)
 
 on:
   schedule:
-    # Dispara cada 30 min (6 oportunidades durante cada tanda de 3 horas) para garantizar empalme 24/7 sin cortes
-    - cron: "0 * * * *"
-    - cron: "30 * * * *"
+    # Minutos fuera de hora pico (:11 y :41) recomendados por GitHub para evitar demoras del scheduler (:00/:30)
+    # 10 oportunidades de empalme por cada tanda continua de 5 horas
+    - cron: "11 * * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   scan-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 330
 
     steps:
       - name: Checkout del repositorio
@@ -40,7 +41,7 @@ jobs:
           gh release download live-data -p "snapshot.json" -D web/data --clobber || true
           ls -lh data/ web/data/ || true
 
-      - name: Escanear y publicar cada 5 minutos (36 ciclos = 3 horas continuas)
+      - name: Escanear y publicar cada 5 minutos (60 ciclos = 5 horas continuas)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -49,9 +50,9 @@ jobs:
           ELECTROZONE_PASSWORD: ${{ secrets.ELECTROZONE_PASSWORD }}
           ALERT_MIN_DISCOUNT: "50"
         run: |
-          for i in $(seq 1 36); do
+          for i in $(seq 1 60); do
             START_TS=$(date +%s)
-            echo "================ CICLO $i/36 ($(date -u +%H:%M:%S) UTC) ================"
+            echo "================ CICLO $i/60 ($(date -u +%H:%M:%S) UTC) ================"
             python cloud_scanner.py --pages 2 --categories 3 --concurrency 12 --fast || true
 
             if [ -f web/data/snapshot.json ]; then
@@ -64,10 +65,10 @@ jobs:
               else
                 gh release create live-data web/data/snapshot.json data/price_history_store.json.gz --title "Live Price Data" --notes "Snapshot + historial permanente actualizado cada 5 min 24/7"
               fi
-              echo "OK: Ciclo $i/36 publicado (snapshot + historial permanente) ($(date -u +%H:%M:%S) UTC)"
+              echo "OK: Ciclo $i/60 publicado (snapshot + historial permanente) ($(date -u +%H:%M:%S) UTC)"
             fi
 
-            if [ "$i" -lt 36 ]; then
+            if [ "$i" -lt 60 ]; then
               END_TS=$(date +%s)
               ELAPSED=$((END_TS - START_TS))
               SLEEP_SEC=$((300 - ELAPSED))
