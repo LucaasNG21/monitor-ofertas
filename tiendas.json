@@ -1,17 +1,12 @@
 [
   {"id": "singer", "name": "Singer Argentina", "domain": "www.singerargentina.com.ar", "platform": "woocommerce", "rubro": "Máquinas de Coser", "enabled": true},
-  {"id": "lombardi", "name": "Lombardi Máquinas", "domain": "www.lombardionline.com.ar", "platform": "woocommerce", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "casagv", "name": "Casa G.V. (Gube)", "domain": "www.casagv.com.ar", "platform": "tiendanube", "rubro": "Máquinas de Coser", "enabled": true},
-  {"id": "casaruere", "name": "Casa Ruere", "domain": "www.casaruere.com.ar", "platform": "tiendanube", "rubro": "Máquinas de Coser", "enabled": true},
-  {"id": "casadufau", "name": "Casa Dufau", "domain": "www.casadufau.com.ar", "platform": "tiendanube", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "brandsen", "name": "Maquinería Brandsen", "domain": "www.maquineriabrandsen.com.ar", "platform": "tiendanube", "rubro": "Máquinas de Coser", "enabled": true},
-  {"id": "fravega_coser", "name": "Frávega (Coser)", "domain": "www.fravega.com", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "cetrogar_coser", "name": "Cetrogar (Coser)", "domain": "www.cetrogar.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "naldo_coser", "name": "Naldo (Coser)", "domain": "www.naldo.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "pardo_coser", "name": "Pardo (Coser)", "domain": "www.pardo.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "oncity_coser", "name": "OnCity (Coser)", "domain": "www.oncity.com", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "coppel_coser", "name": "Coppel (Coser)", "domain": "www.coppel.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
-  {"id": "casasilvia_coser", "name": "Casa Silvia (Coser)", "domain": "www.casasilvia.com", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "carrefour_coser", "name": "Carrefour (Coser)", "domain": "www.carrefour.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "changomas_coser", "name": "ChangoMás (Coser)", "domain": "www.changomas.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
 
@@ -28,8 +23,7 @@
 
   {"id": "gadnic", "name": "Gadnic", "domain": "www.gadnic.com.ar", "platform": "bidcom", "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "bidcom", "name": "Bidcom", "domain": "www.bidcom.com.ar", "platform": "bidcom", "rubro": "Tecnología & Electro", "enabled": true},
-  {"id": "electrozone_afinidad", "name": "Electro-Zone Afinidad", "domain": "afinidad.electro-zone.com.ar", "platform": "magento", "store_code": "afinidad", "auth_env_prefix": "ELECTROZONE", "rubro": "Tecnología & Electro", "enabled": true},
-  {"id": "fravega", "name": "Frávega", "domain": "www.fravega.com", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
+  {"id": "electrozone_afinidad", "name": "Electro-Zone Afinidad", "domain": "afinidad.electro-zone.com.ar", "platform": "magento", "store_code": "afinidad", "auth_env_prefix": "ELECTROZONE", "min_interval_minutes": 60, "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "cetrogar", "name": "Cetrogar", "domain": "www.cetrogar.com.ar", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "pardo", "name": "Pardo", "domain": "www.pardo.com.ar", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "naldo", "name": "Naldo", "domain": "www.naldo.com.ar", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
@@ -61,12 +55,10 @@
   {"id": "topper", "name": "Topper", "domain": "www.topper.com.ar", "platform": "vtex", "rubro": "Deportes & Fitness", "enabled": true},
   {"id": "fila", "name": "Fila", "domain": "www.fila.com.ar", "platform": "vtex", "rubro": "Deportes & Fitness", "enabled": true},
   {"id": "underarmour", "name": "Under Armour", "domain": "www.underarmour.com.ar", "platform": "vtex", "rubro": "Deportes & Fitness", "enabled": true},
-  {"id": "asics", "name": "Asics", "domain": "www.asics.com.ar", "platform": "vtex", "rubro": "Deportes & Fitness", "enabled": true},
   {"id": "atomik", "name": "Atomik", "domain": "www.atomik.com.ar", "platform": "vtex", "rubro": "Deportes & Fitness", "enabled": true},
 
   {"id": "mujeresmagicas", "name": "Mujeres Mágicas", "domain": "www.mujeresmagicasok.com.ar", "platform": "tiendanube", "rubro": "Perfumería & Farmacia", "enabled": true},
   {"id": "qpoint", "name": "QPoint", "domain": "qpoint.com.ar", "platform": "tiendanube", "rubro": "Perfumería & Farmacia", "enabled": true},
-  {"id": "parfumerie", "name": "Parfumerie", "domain": "www.parfumerie.com.ar", "platform": "magento", "rubro": "Perfumería & Farmacia", "enabled": true},
   {"id": "farmacity", "name": "Farmacity", "domain": "www.farmacity.com", "platform": "vtex", "rubro": "Perfumería & Farmacia", "enabled": true},
   {"id": "farmaplus", "name": "Farmaplus", "domain": "www.farmaplus.com.ar", "platform": "vtex", "rubro": "Perfumería & Farmacia", "enabled": true},
   {"id": "farmaciasdelpueblo", "name": "Farmacias del Pueblo", "domain": "www.farmaciasdelpueblo.com.ar", "platform": "vtex", "rubro": "Perfumería & Farmacia", "enabled": true},
@@ -99,7 +91,5 @@
   {"id": "elmundodeljuguete", "name": "El Mundo del Juguete", "domain": "www.elmundodeljuguete.com.ar", "platform": "vtex", "rubro": "Juguetes & Bebés", "enabled": true},
 
   {"id": "puppis", "name": "Puppis", "domain": "www.puppis.com.ar", "platform": "vtex", "rubro": "Mascotas", "enabled": true},
-  {"id": "tiendademascotas", "name": "Tienda de Mascotas", "domain": "www.tiendademascotas.com.ar", "platform": "vtex", "rubro": "Mascotas", "enabled": true},
-
-  {"id": "newsan", "name": "Tienda Newsan", "domain": "www.tiendanewsan.com.ar", "platform": "vtex", "rubro": "Newsan", "enabled": false}
+  {"id": "tiendademascotas", "name": "Tienda de Mascotas", "domain": "www.tiendademascotas.com.ar", "platform": "vtex", "rubro": "Mascotas", "enabled": true}
 ]
