@@ -83,7 +83,7 @@ KNOWN_ELECTRO_BRANDS = [
     "DeWalt", "Makita", "Bosch",
 ]
 
-BIDCOM_FAST_PATHS = ["/outlet", "/oportunidades", "/ofertas", "/ofertas-bomba", "/ofertas-dia", "/maquinas-de-coser"]
+BIDCOM_FAST_PATHS = ["/ofertas", "/ofertas-bomba", "/ofertas-dia", "/oportunidades", "/maquinas-de-coser", "/outlet"]
 BIDCOM_FULL_PATHS = BIDCOM_FAST_PATHS + [
     "/ofertas-semanales", "/articulos-hogar", "/audio", "/bazar-y-cocina",
     "/belleza-y-cosmetica", "/celulares-y-relojes", "/climatizacion", "/computacion",
@@ -343,55 +343,64 @@ def scrape_store(
     final_err: Optional[str] = None
 
     if plat == "woocommerce":
-        endpoints = [
-            f"{base}/wp-json/wc/store/v1/products?on_sale=true&per_page=100&page=1",
-            f"{base}/wp-json/wc/store/v1/products?on_sale=true&per_page=100&page=2",
-            f"{base}/wp-json/wc/store/v1/products?per_page=50&page=1",
-            f"{base}/wp-json/wc/store/v1/products?per_page=50&page=2",
+        endpoint_groups = [
+            [
+                f"{base}/wp-json/wc/store/v1/products?on_sale=true&per_page=100&page=1",
+                f"{base}/wp-json/wc/store/v1/products?on_sale=true&per_page=100&page=2",
+            ],
+            [
+                f"{base}/wp-json/wc/store/v1/products?per_page=50&page=1",
+                f"{base}/wp-json/wc/store/v1/products?per_page=50&page=2",
+            ],
         ]
         any_ok = False
-        for u in endpoints:
-            if time.monotonic() - t0 > 26:
+        stop_wc = False
+        for grp in endpoint_groups:
+            if stop_wc:
                 break
-            ok, st, err, data = fetch_json(u, timeout=timeout_sec)
-            if not ok:
-                if st in ("rate_limited", "blocked"):
-                    final_state, final_err = st, err
+            for idx_u, u in enumerate(grp):
+                if time.monotonic() - t0 > 26:
+                    stop_wc = True
                     break
-                continue
-            any_ok = True
-            arr = data if isinstance(data, list) else []
-            for raw in arr:
-                pid = raw.get("id")
-                name = clean_text(raw.get("name"))
-                if not pid or not name or name.lower() == "test":
-                    continue
-                prices = raw.get("prices") or {}
-                minor = int(prices.get("currency_minor_unit") or 0)
-                div = 10 ** minor if minor > 0 else 1.0
-                try:
-                    price = float(prices.get("price") or 0) / div
-                    reg = float(prices.get("regular_price") or price * div) / div
-                except (TypeError, ValueError):
-                    continue
-                if price < 100.0:
-                    continue
-                imgs = raw.get("images") or []
-                img = str(imgs[0].get("src") or "") if imgs else ""
-                in_stk = bool(raw.get("is_in_stock", True))
-                key = f"{store['id']}:{pid}"
-                found[key] = {
-                    "id": key, "store_id": store["id"], "store_name": store["name"],
-                    "rubro": store["rubro"], "platform": "woocommerce", "name": name,
-                    "brand": store["name"], "ean": "", "seller": store["name"],
-                    "url": str(raw.get("permalink") or base), "image_url": img,
-                    "current_price": round(price, 2), "list_price": round(max(reg, price), 2),
-                    "in_stock": in_stk, "sizes": [],
-                    "promo_text": "Oferta Tienda" if reg > price else "",
-                }
-            if len(arr) < 50 and "page=1" in u:
-                break
-            time.sleep(0.2)
+                ok, st, err, data = fetch_json(u, timeout=timeout_sec)
+                if not ok:
+                    if st in ("rate_limited", "blocked"):
+                        final_state, final_err = st, err
+                        stop_wc = True
+                    break
+                any_ok = True
+                arr = data if isinstance(data, list) else []
+                for raw in arr:
+                    pid = raw.get("id")
+                    name = clean_text(raw.get("name"))
+                    if not pid or not name or name.lower() == "test":
+                        continue
+                    prices = raw.get("prices") or {}
+                    minor = int(prices.get("currency_minor_unit") or 0)
+                    div = 10 ** minor if minor > 0 else 1.0
+                    try:
+                        price = float(prices.get("price") or 0) / div
+                        reg = float(prices.get("regular_price") or price * div) / div
+                    except (TypeError, ValueError):
+                        continue
+                    if price < 100.0:
+                        continue
+                    imgs = raw.get("images") or []
+                    img = str(imgs[0].get("src") or "") if imgs else ""
+                    in_stk = bool(raw.get("is_in_stock", True))
+                    key = f"{store['id']}:{pid}"
+                    found[key] = {
+                        "id": key, "store_id": store["id"], "store_name": store["name"],
+                        "rubro": store["rubro"], "platform": "woocommerce", "name": name,
+                        "brand": store["name"], "ean": "", "seller": store["name"],
+                        "url": str(raw.get("permalink") or base), "image_url": img,
+                        "current_price": round(price, 2), "list_price": round(max(reg, price), 2),
+                        "in_stock": in_stk, "sizes": [],
+                        "promo_text": "Oferta Tienda" if reg > price else "",
+                    }
+                if idx_u == 0 and len(arr) < 50:
+                    break
+                time.sleep(0.2)
         if not any_ok and final_state == "ok":
             final_state, final_err = "error", "WooCommerce Store API no respondió"
 
@@ -520,15 +529,77 @@ def scrape_store(
         paths = BIDCOM_FAST_PATHS if fast_mode else BIDCOM_FULL_PATHS
         any_ok = False
         for path in paths:
-            if time.monotonic() - t0 > 35:
+            if time.monotonic() - t0 > 38:
                 break
-            code, html_body, _ = http_request(f"{base}{path}", headers=HTML_HEADERS, timeout=timeout_sec + 4)
+            req_to = timeout_sec + 10 if path == "/outlet" else timeout_sec + 6
+            code, html_body, _ = http_request(f"{base}{path}", headers=HTML_HEADERS, timeout=req_to)
             if code != 200 or not html_body:
                 continue
             any_ok = True
             is_outlet_path = path in ("/outlet", "/oportunidades")
             is_coser_path = path == "/maquinas-de-coser"
             for chunk in re.split(r"(?=data-list-item\b)", html_body)[1:]:
+                parsed_ok = False
+                dp_pos = chunk.find("data-product='")
+                if 0 <= dp_pos < 2500:
+                    dp_start = dp_pos + 14
+                    dp_end = chunk.find("'", dp_start)
+                    if dp_end > dp_start:
+                        try:
+                            p_json = json.loads(html_lib.unescape(chunk[dp_start:dp_end]))
+                            if str(p_json.get("en_pausa") or "0") == "1" or str(p_json.get("consultar_precio") or "0") == "1":
+                                continue
+                            name = clean_text(p_json.get("post_title") or p_json.get("title") or "")
+                            price = parse_ars_number(p_json.get("precio"))
+                            if name and price >= 100.0:
+                                reg = parse_ars_number(p_json.get("precio_tachado"))
+                                if reg < price:
+                                    disc_v = float(p_json.get("descuento") or 0)
+                                    reg = round(price / (1.0 - disc_v / 100.0), 2) if 0 < disc_v < 95 else price
+                                cat_slug = str(p_json.get("categoria_principal_slug") or p_json.get("categoria_principal") or "").strip("/")
+                                post_slug = str(p_json.get("post_name") or p_json.get("name") or "").strip("/")
+                                if cat_slug and post_slug:
+                                    u = f"{base}/{cat_slug}/{post_slug}"
+                                elif post_slug:
+                                    u = f"{base}/{post_slug}"
+                                else:
+                                    after_dp = chunk[dp_end : dp_end + 600]
+                                    mh = re.search(r"href\s*=\s*['\"]([^'\"#\s]+)['\"]", after_dp)
+                                    u = mh.group(1) if mh else base
+                                    if not u.startswith("http"):
+                                        u = f"{base}/{u.lstrip('/')}"
+                                img = str(p_json.get("foto") or "").strip()
+                                if not img and isinstance(p_json.get("milxmil"), list) and p_json["milxmil"]:
+                                    img = str(p_json["milxmil"][0])
+                                raw_id = str(p_json.get("codigo_aguila") or p_json.get("CodigoAguila") or p_json.get("ID") or abs(hash(u)))
+                                key = f"{store['id']}:{raw_id}"
+                                tags: List[str] = []
+                                if is_outlet_path or RX_OUTLET.search(f"{name} {u}"):
+                                    tags.append("OUTLET / USADO")
+                                tipo_of = str(p_json.get("tipo_oferta") or "").lower()
+                                if "bomba" in tipo_of or "picante" in tipo_of or "OFERTA BOMBA" in chunk[dp_end : dp_end + 1500].upper():
+                                    tags.append("Oferta Bomba")
+                                if str(p_json.get("envio_gratis") or "0") == "1":
+                                    tags.append("Envío Gratis")
+                                if key in found and "OUTLET" in found[key].get("promo_text", "") and "OUTLET / USADO" not in tags:
+                                    tags.insert(0, "OUTLET / USADO")
+                                rubro = "Máquinas de Coser" if (is_coser_path or re.search(r"m[aá]quina de coser|overlock", name, re.I)) else store["rubro"]
+                                brand = clean_text(p_json.get("marca") or "") or store["name"]
+                                ean = valid_ean(p_json.get("ean"))
+                                found[key] = {
+                                    "id": key, "store_id": store["id"], "store_name": store["name"],
+                                    "rubro": rubro, "platform": "bidcom", "name": name,
+                                    "brand": brand, "ean": ean, "seller": store["name"],
+                                    "url": u, "image_url": img,
+                                    "current_price": round(price, 2), "list_price": round(max(reg, price), 2),
+                                    "in_stock": True, "sizes": [], "promo_text": " · ".join(tags),
+                                }
+                                parsed_ok = True
+                        except Exception:
+                            parsed_ok = False
+                if parsed_ok:
+                    continue
+                # Fallback HTML regex if data-product JSON is absent
                 blk = chunk[:8000]
                 mt = re.search(r"<h[23][^>]*>([\s\S]{3,200}?)</h[23]>", blk)
                 if not mt:
@@ -553,7 +624,7 @@ def scrape_store(
                 mc = re.search(r"COD\.\s*([A-Za-z0-9_-]+)", blk)
                 raw_id = mc.group(1) if mc else str(abs(hash(u)))
                 key = f"{store['id']}:{raw_id}"
-                tags: List[str] = []
+                tags = []
                 if is_outlet_path or RX_OUTLET.search(f"{name} {u}"):
                     tags.append("OUTLET / USADO")
                 if re.search(r"OFERTA BOMBA", blk, re.I):
@@ -1251,14 +1322,37 @@ def main() -> int:
         except Exception:
             hist_store = {}
 
-    print(f"=== Escaneando {len(targets)} tiendas (concurrencia={args.concurrency}) ===", flush=True)
+    now_start_dt = datetime.now(timezone.utc)
+    active_targets: List[Dict[str, Any]] = []
+    skipped_interval: List[Tuple[Dict[str, Any], float]] = []
+    explicit_stores = bool(args.stores.strip())
+    for s in targets:
+        min_int = int(s.get("min_interval_minutes") or 0)
+        if min_int > 0 and not explicit_stores:
+            pst = prev_stores.get(s["id"])
+            last_sc = str((pst or {}).get("last_scan") or "")
+            if last_sc:
+                try:
+                    last_dt = datetime.fromisoformat(last_sc.replace("Z", "+00:00"))
+                    elapsed_min = (now_start_dt - last_dt).total_seconds() / 60.0
+                    if 0 <= elapsed_min < (min_int - 0.5):
+                        skipped_interval.append((s, min_int - elapsed_min))
+                        continue
+                except Exception:
+                    pass
+        active_targets.append(s)
+
+    print(f"=== Escaneando {len(active_targets)} tiendas (concurrencia={args.concurrency}, espaciadas={len(skipped_interval)}) ===", flush=True)
+    for sk_s, rem_min in skipped_interval:
+        print(f"  [CACHED      ] {sk_s['name']:<24} ({sk_s['platform']:<11}) -> próximo escaneo en ~{int(round(rem_min))} min (cada {sk_s['min_interval_minutes']} min)", flush=True)
+
     t_all = time.monotonic()
     results_by_id: Dict[str, Dict[str, Any]] = {}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as ex:
         futs = {
             ex.submit(scrape_store, s, args.pages, args.categories, args.timeout, args.fast, env_cfg): s
-            for s in targets
+            for s in active_targets
         }
         for fut in concurrent.futures.as_completed(futs):
             s = futs[fut]
@@ -1358,13 +1452,16 @@ def main() -> int:
             })
         store_counters[sid] = {"products": len(items), "offers": offers_cnt, "bugs": bugs_cnt}
 
-    # Preserve prior items for non-replaced stores or mark recently vanished offers as expired (24h)
+    # Preserve prior items for non-replaced active stores or mark recently vanished offers as expired (24h)
     fresh_ids = {p["id"] for p in all_products}
     replaced_stores = {sid for sid, r in results_by_id.items() if r.get("items")}
+    active_store_ids = {s["id"] for s in all_stores if s.get("enabled", True)}
     cutoff_24h = datetime.now(timezone.utc) - timedelta(hours=24)
 
     for pid, prev_p in prev_map.items():
         if pid in fresh_ids:
+            continue
+        if prev_p.get("store_id") not in active_store_ids:
             continue
         p_copy = dict(prev_p)
         p_copy.setdefault("ean", "")
