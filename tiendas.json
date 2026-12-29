@@ -22,7 +22,6 @@
   {"id": "gst3d", "name": "GST3D (Filamentos)", "domain": "www.gst3d.com.ar", "platform": "tiendanube", "rubro": "Impresión 3D & Filamentos", "enabled": true},
 
   {"id": "gadnic", "name": "Gadnic", "domain": "www.gadnic.com.ar", "platform": "bidcom", "rubro": "Tecnología & Electro", "enabled": true},
-  {"id": "bidcom", "name": "Bidcom", "domain": "www.bidcom.com.ar", "platform": "bidcom", "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "electrozone_afinidad", "name": "Electro-Zone Afinidad", "domain": "afinidad.electro-zone.com.ar", "platform": "magento", "store_code": "afinidad", "auth_env_prefix": "ELECTROZONE", "min_interval_minutes": 60, "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "cetrogar", "name": "Cetrogar", "domain": "www.cetrogar.com.ar", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
   {"id": "pardo", "name": "Pardo", "domain": "www.pardo.com.ar", "platform": "vtex", "rubro": "Tecnología & Electro", "enabled": true},
