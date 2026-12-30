@@ -342,7 +342,21 @@ def scrape_store(
     final_state = "ok"
     final_err: Optional[str] = None
 
-    if plat == "woocommerce":
+    if plat == "3dinsumos":
+        from insumos3d import category_urls, parse_products
+        for url in category_urls(store):
+            if time.monotonic() - t0 > 24:
+                final_state, final_err = "warning", "Escaneo parcial por tiempo"
+                break
+            code, body, err = http_request(url, headers=HTML_HEADERS, timeout=timeout_sec)
+            if code != 200:
+                final_state, final_err = "warning", err or f"HTTP {code}"
+                if code in (403, 429):
+                    break
+                continue
+            found.update((p["id"], p) for p in parse_products(store, body))
+            time.sleep(0.2)
+    elif plat == "woocommerce":
         endpoint_groups = [
             [
                 f"{base}/wp-json/wc/store/v1/products?on_sale=true&per_page=100&page=1",

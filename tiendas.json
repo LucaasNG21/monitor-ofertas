@@ -10,6 +10,7 @@
   {"id": "carrefour_coser", "name": "Carrefour (Coser)", "domain": "www.carrefour.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
   {"id": "changomas_coser", "name": "ChangoMás (Coser)", "domain": "www.changomas.com.ar", "platform": "vtex_search", "query": "maquina de coser", "rubro": "Máquinas de Coser", "enabled": true},
 
+  {"id": "3dinsumos", "name": "3D Insumos", "domain": "3dinsumos.com.ar", "platform": "3dinsumos", "rubro": "Impresión 3D & Filamentos", "enabled": true},
   {"id": "laboratorio3d", "name": "Laboratorio 3D", "domain": "laboratorio3d.com.ar", "platform": "tiendanube", "rubro": "Impresión 3D & Filamentos", "enabled": true},
   {"id": "ranko", "name": "Ranko 3D", "domain": "tienda.ranko.com.ar", "platform": "woocommerce", "rubro": "Impresión 3D & Filamentos", "enabled": true},
   {"id": "impresoras3d", "name": "Impresoras 3D Arg", "domain": "impresoras3d.com.ar", "platform": "tiendanube", "rubro": "Impresión 3D & Filamentos", "enabled": true},
